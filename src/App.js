@@ -151,7 +151,7 @@ function useFadeIn(threshold = .12) {
   useEffect(() => {
     const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVis(true); obs.disconnect(); } }, { threshold });
     if (ref.current) obs.observe(ref.current); return () => obs.disconnect();
-  }, []);
+  }, [threshold]);
   return [ref, vis];
 }
 
@@ -185,7 +185,7 @@ const S = {
 
 /* ── Navbar ── */
 function Navbar({ active }) {
-  const [open, setOpen] = useState(false);
+  const [, setOpen] = useState(false);
   const scroll = id => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); setOpen(false); };
   return (
     <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, background: "rgba(8,13,26,.93)", backdropFilter: "blur(14px)", borderBottom: "1px solid rgba(59,130,246,.12)" }}>
