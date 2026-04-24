@@ -1,528 +1,895 @@
 import { useState, useEffect, useRef } from "react";
 import photo from "./assets/ASHOK.jpeg";
-const NAV_LINKS = ["About", "Skills", "Projects", "Experience", "Achievements", "Certifications", "Contact"];
-const ROLES = ["ML Engineer", "AI Engineer", "Backend Engineer", "Data Engineer", "Data Scientist"];
+/* ─── Google Fonts + Global Styles ─────────────────────────────────────────── */
+const Fonts = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body, * { font-family: 'Syne', system-ui, sans-serif; }
+    .mono { font-family: 'DM Mono', monospace; }
+    .serif { font-family: 'Lora', serif; }
 
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(36px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInLeft {
+      from { opacity: 0; transform: translateX(-30px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes fadeInRight {
+      from { opacity: 0; transform: translateX(30px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0.5); }
+      50%       { box-shadow: 0 0 0 8px rgba(99,102,241,0); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50%       { transform: translateY(-10px) rotate(2deg); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    @keyframes rotateSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .hero-enter { animation: fadeInUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .hero-enter-1 { animation-delay: 0.05s; }
+    .hero-enter-2 { animation-delay: 0.15s; }
+    .hero-enter-3 { animation-delay: 0.28s; }
+    .hero-enter-4 { animation-delay: 0.42s; }
+    .hero-photo-enter { animation: scaleIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; }
+    .scroll-reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .scroll-reveal.in-view { opacity: 1; transform: translateY(0); }
+    .stagger-child { opacity: 0; transform: translateY(22px); transition: opacity 0.55s ease, transform 0.55s ease; }
+    .stagger-child.in-view { opacity: 1; transform: translateY(0); }
+    .stagger-child:nth-child(1) { transition-delay: 0.05s; }
+    .stagger-child:nth-child(2) { transition-delay: 0.12s; }
+    .stagger-child:nth-child(3) { transition-delay: 0.19s; }
+    .stagger-child:nth-child(4) { transition-delay: 0.26s; }
+    .stagger-child:nth-child(5) { transition-delay: 0.33s; }
+    .stagger-child:nth-child(6) { transition-delay: 0.40s; }
+    .stagger-child:nth-child(7) { transition-delay: 0.47s; }
+    .stagger-child:nth-child(8) { transition-delay: 0.54s; }
+    .role-enter { animation: fadeInUp 0.38s cubic-bezier(0.22,1,0.36,1) both; }
+    .noise-bg::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      opacity: 0.4;
+      z-index: 9999;
+    }
+    .shimmer-text {
+      background: linear-gradient(90deg, #6366f1, #a78bfa, #ec4899, #6366f1);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 4s linear infinite;
+    }
+    .nav-link { display: none; }
+    @media(min-width:768px){ .nav-link { display: block !important; } }
+  `}</style>
+);
+
+function useReveal(stagger = false) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const cls = stagger ? "stagger-child" : "scroll-reveal";
+    const targets = stagger ? Array.from(el.querySelectorAll(`.${cls}`)) : [el];
+    const obs = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in-view"); obs.unobserve(e.target); } }),
+      { threshold: 0.08 }
+    );
+    targets.forEach((t) => obs.observe(t));
+    return () => obs.disconnect();
+  }, [stagger]);
+  return ref;
+}
+
+/* ─── Data ──────────────────────────────────────────────────────────────────── */
 const LINKS = {
+  github:   "https://github.com/AshokKumar2525",
   linkedin: "https://www.linkedin.com/in/ashok025",
-  github: "https://github.com/AshokKumar2525",
+  email:    "ashokkumarmalineni25@gmail.com",
   leetcode: "https://leetcode.com/u/Ashok_Kumar_25/",
-  email: "mailto:ashokkumarmalineni25@gmail.com",
-  gssoc: "https://drive.google.com/file/d/16nMIVjdJ6DRTmnaGtmMl9iKLoVyq0FPd/view?usp=sharing",
-  kaggle: "https://kaggle.com/ashokkumarmalineni",
+  kaggle:   "https://kaggle.com/ashokkumarmalineni",
 };
 
-const CERTS = [
-  { name: "IBM Data Science Professional Certificate", provider: "Coursera / IBM", link: "https://drive.google.com/file/d/1u76E_PEv_zQXs3swA7NLbCyoTAc2KrHB/view?usp=sharing" },
-  { name: "Machine Learning", provider: "Stanford / DeepLearning.AI · Coursera", link: "https://drive.google.com/file/d/18QqQpSd6SUPYP49IZ2Ww0kl7i0rl2fkI/view?usp=sharing" },
-  { name: "AI Fundamentals", provider: "IBM SkillBuild", link: "https://drive.google.com/file/d/10ANvgD2nzT3BNJq9kd9hqUzYTXS7cV5w/view?usp=sharing" },
-  { name: "Generative Models for Developers", provider: "Infosys Springboard", link: "https://drive.google.com/file/d/14XaWkYbJqwA1rO6JgIjP--RW04tM4xB4/view?usp=sharing" },
-  { name: "AI Primer Certification", provider: "Infosys Springboard", link: "https://drive.google.com/file/d/196OIsYRSfzb5KE8xd_LTEb57rY0ldZ3E/view?usp=sharing" },
+const ROLES = ["AI Engineer","ML Engineer","Python Developer","Data Engineer","Data Scientist","Problem Solver"];
+
+const SKILLS = [
+  { cat: "Programming",  items: ["Python", "JavaScript", "Java", "SQL"],                                         icon: "⌨️" },
+  { cat: "ML & AI",      items: ["Scikit-learn", "TensorFlow", "PyTorch", "OpenCV", "NLP", "Transformers"],      icon: "🤖" },
+  { cat: "LLM & RAG",    items: ["LangChain", "LangGraph", "LLaMA", "Hugging Face", "OpenAI API", "FAISS"],      icon: "🧠" },
+  { cat: "Backend",      items: ["FastAPI", "Flask", "REST API", "WebSockets", "Firebase Functions"],             icon: "⚙️" },
+  { cat: "Data & Cloud", items: ["NumPy", "Pandas", "Matplotlib", "Docker", "Airflow", "AWS"],                   icon: "☁️" },
+  { cat: "Databases",    items: ["PostgreSQL", "MongoDB", "MySQL", "Firebase", "Supabase"],                      icon: "🗄️" },
+  { cat: "Math for ML",  items: ["Linear Algebra", "Probability", "Statistics", "Optimization"],                 icon: "📐" },
+  { cat: "Tools",        items: ["Git", "Docker", "Postman", "Jupyter", "VS Code"],                              icon: "🛠️" },
 ];
-
-const ACHIEVEMENTS = [
-  { icon: "🎓", title: "GATE 2026 DS&AI", sub: "AIR 4412 · Top 5% of ~80,000", link: "https://drive.google.com/file/d/15tqGIzfvH_1O9GICHDIWiAuxrHO-yviK/view?usp=sharing" },
-  { icon: "🏆", title: "SIH 2025 Winner", sub: "Institute Winner · 100+ teams" },
-  { icon: "🤖", title: "Flipkart GRiD 6.0", sub: "Semi-Finalist · Top 10% Nationally" },
-  { icon: "⚡", title: "LeetCode Top 15%", sub: "800+ Problems Solved Globally" },
-];
-
-const SKILLS = {
-  "AI / LLM": ["RAG", "LangChain", "LangGraph", "LLaMa", "Hugging Face", "Transformers", "OpenAI API", "FAISS"],
-  "ML / CV": ["Scikit-learn", "TensorFlow", "PyTorch", "OpenCV", "NLP"],
-  "Backend": ["FastAPI", "Flask", "REST APIs", "WebSockets"],
-  "Databases": ["Supabase", "Firebase", "PostgreSQL", "MongoDB", "MySQL", "Vector DBs"],
-  "Infra & Tools": ["Docker", "Apache Airflow", "AWS", "Git", "Postman", "Jupyter"],
-};
-
-const SKILL_ICONS = {
-  "RAG": "🔍", "LangChain": "🔗", "LangGraph": "🕸️", "LLaMa": "🦙", "Hugging Face": "🤗", "Transformers": "⚡", "OpenAI API": "🤖", "FAISS": "🗂️",
-  "Scikit-learn": "🤖", "TensorFlow": "🧠", "PyTorch": "🔥", "OpenCV": "👁️", "NLP": "💬",
-  "FastAPI": "🚀", "Flask": "🌶️", "REST APIs": "🌐", "WebSockets": "🔄",
-  "Supabase": "🟢", "Firebase": "🔶", "PostgreSQL": "🐘", "MongoDB": "🍃", "MySQL": "🐬",
-  "Docker": "🐳", "Apache Airflow": "🌊", "AWS": "☁️", "Git": "🔀", "Postman": "📮", "Jupyter": "📓",
-};
 
 const PROJECTS = [
   {
     title: "AutoStream — Conversational AI Lead Agent",
-    stack: ["Python", "LangGraph", "Gemini 3.0 Flash", "FAISS", "FastAPI", "RAG", "WhatsApp API"],
-    desc: "Stateful graph-based AI agent for lead generation with intent-based routing, RAG grounding, and automated CRM capture — deployed via WhatsApp webhook.",
-    bullets: [
-      "Designed LangGraph stateful agent with TypedDict schema tracking conversation history, user intent, and CRM data across multi-turn sessions.",
-      "Built intent classification node routing: greeting → inquiry → high_intent, transitioning from FAQ answers to lead capture without breaking conversational flow.",
-      "Developed custom RAG pipeline with FAISS + HuggingFace (all-MiniLM-L6-v2) to ground Gemini 3.0 Flash responses and prevent hallucinations.",
-    ],
-    metric: "Omnichannel-ready",
-    color: "from-violet-600/20 to-indigo-600/20",
-    accent: "#7c3aed",
+    stack: ["Python","LangGraph","Gemini Flash","FAISS","FastAPI","RAG","WhatsApp API"],
+    desc: "Stateful LangGraph agent deployed on WhatsApp for automated lead generation. Classifies user intent across multi-turn sessions (greeting → inquiry → high_intent), grounds Gemini responses with a custom FAISS + HuggingFace RAG pipeline to prevent hallucinations, and captures structured CRM data automatically.",
     link: "https://github.com/AshokKumar2525/autostream-lead-agent",
+    color: "#6366f1",
   },
   {
     title: "Intelligent ETL Pipeline",
-    stack: ["Python", "FastAPI", "Airflow", "PostgreSQL", "Docker", "Scikit-learn", "React"],
-    desc: "Production-ready ETL pipeline ingesting APIs, PDFs, CSVs & streams with ML anomaly detection, SHAP explanations, drift monitoring, and a real-time React dashboard.",
-    bullets: [
-      "Ingests REST APIs, PDFs, CSVs, and streams with watermark-based fetching, automated schema detection, and semantic NLP extraction.",
-      "Airflow TaskGroups for parallel 7-layer processing; 8+ services containerized with Docker Compose; 30+ FastAPI endpoints.",
-      "Streams processing progress to React dashboard via WebSockets; includes ML anomaly detection, SHAP explanations, and drift monitoring.",
-    ],
-    metric: "30+ REST endpoints · Real-time WebSocket dashboard",
-    color: "from-blue-600/20 to-cyan-600/20",
-    accent: "#3b82f6",
+    stack: ["Python","FastAPI","Airflow","PostgreSQL","Docker","Scikit-learn","React"],
+    desc: "Production ETL system ingesting REST APIs, PDFs, CSVs, and streams with watermark-based fetching, automated schema detection, ML anomaly detection with SHAP explanations, and data drift monitoring — containerized via Docker Compose and streamed live to a React dashboard over WebSockets.",
     link: "https://github.com/AshokKumar2525/Intelligent-ETL-Pipeline",
+    color: "#8b5cf6",
   },
   {
     title: "GRID 6.0 Smart Vision",
-    stack: ["Python", "OpenCV", "OCR", "Flask"],
-    desc: "Real-time computer vision pipeline for brand detection, expiry date extraction, item counting, and freshness analysis with Flask REST backend.",
-    bullets: [
-      "Built CV pipeline achieving ~85% accuracy across 20+ product brands for brand detection, expiry OCR, item counting, and freshness scoring.",
-      "Developed Flask REST backend integrating detection, OCR, and database storage for automated low-latency inventory monitoring.",
-    ],
-    metric: "~85% accuracy across 20+ brands",
-    color: "from-purple-600/20 to-pink-600/20",
-    accent: "#a855f7",
+    stack: ["Python","OpenCV","OCR","Flask"],
+    desc: "Real-time CV pipeline for retail shelf automation. Detects product brands (~85% accuracy across 20+ brands), reads expiry dates via OCR, performs item counting, and assesses product freshness — all served through a low-latency Flask REST backend for live video inference.",
     link: "https://github.com/AshokKumar2525/GRID_6.0_SMART_VISION",
+    color: "#ec4899",
   },
   {
     title: "Offroad Semantic Segmentation",
-    stack: ["Python", "PyTorch", "DeepLabV3+", "ResNet50", "Albumentations", "OpenCV"],
-    desc: "Pixel-wise semantic segmentation of offroad desert scenes using DeepLabV3+ with a ResNet50 encoder, trained on synthetic imagery from the Duality Falcon dataset.",
-    bullets: [
-      "Classifies every pixel into 10 classes (Trees, Rocks, Sky, Dry Grass, Logs, etc.) at 512×512 resolution using DeepLabV3+ with ImageNet-pretrained ResNet50 backbone.",
-      "Combined Lovász-Softmax + Focal loss (50/50) with CosineAnnealingLR and AdamW; rich augmentation pipeline",
-      "Tackled class imbalance with WeightedRandomSampler; outputs RGB masks, comparisons, and per-class IoU bar charts.",
-    ],
-    metric: "10-class pixel segmentation · Duality Falcon dataset",
-    color: "from-orange-600/20 to-amber-600/20",
-    accent: "#f59e0b",
+    stack: ["Python","PyTorch","DeepLabV3+","ResNet50","Albumentations","OpenCV"],
+    desc: "Pixel-wise segmentation of desert offroad scenes using DeepLabV3+ with an ImageNet-pretrained ResNet50 backbone, trained on the Duality Falcon dataset. Classifies 10 terrain classes at 512×512 using Lovász-Softmax + Focal loss with class-balanced sampling.",
     link: "https://github.com/Masthan-Basha/duality-hackathon",
+    color: "#f59e0b",
   },
   {
     title: "HireLens — Fake Job Detection",
-    stack: ["Python", "NLP", "Random Forest", "SMOTE", "Flask"],
-    desc: "NLP-powered fake job detection system using feature engineering and Random Forest, packaged as a deployable high-throughput web service.",
-    bullets: [
-      "Achieved 99% accuracy via NLP feature engineering and Random Forest; resolved class imbalance with SMOTE oversampling.",
-      "Packaged full preprocessing-to-prediction pipeline as a Flask web service for high-throughput real-time classification.",
-    ],
-    metric: "99% accuracy · SMOTE class balancing",
-    color: "from-emerald-600/20 to-teal-600/20",
-    accent: "#10b981",
+    stack: ["Python","NLP","Random Forest","Flask"],
+    desc: "Fake job posting detector combining NLP feature engineering with Random Forest classification, achieving 99% accuracy. Addresses class imbalance via SMOTE oversampling and packages the full preprocessing-to-prediction pipeline as a deployable Flask web service.",
     link: "https://github.com/AshokKumar2525/Hirelens",
+    color: "#10b981",
   },
 ];
 
-/* ── Particles ── */
-function Particles() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const c = ref.current; if (!c) return;
-    const ctx = c.getContext("2d");
-    let W = c.width = c.offsetWidth, H = c.height = c.offsetHeight;
-    const pts = Array.from({ length: 55 }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 }));
-    let raf;
-    function draw() {
-      ctx.clearRect(0, 0, W, H);
-      pts.forEach(p => {
-        p.x += p.vx; p.y += p.vy;
-        if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(99,179,237,0.65)"; ctx.fill();
-      });
-      pts.forEach((a, i) => pts.slice(i + 1).forEach(b => {
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < 130) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = `rgba(99,179,237,${.22 * (1 - d / 130)})`; ctx.lineWidth = .7; ctx.stroke(); }
-      }));
-      raf = requestAnimationFrame(draw);
-    }
-    draw();
-    const ro = new ResizeObserver(() => { W = c.width = c.offsetWidth; H = c.height = c.offsetHeight; });
-    ro.observe(c);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
-  }, []);
-  return <canvas ref={ref} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />;
+const CERTIFICATIONS = [
+  { name: "IBM Data Science Professional Certificate",   issuer: "Coursera",                           link: "https://drive.google.com/file/d/1u76E_PEv_zQXs3swA7NLbCyoTAc2KrHB/view?usp=sharing" },
+  { name: "Machine Learning Specialization",             issuer: "Coursera · Stanford / DeepLearning.AI", link: "https://drive.google.com/file/d/18QqQpSd6SUPYP49IZ2Ww0kl7i0rl2fkI/view?usp=sharing" },
+  { name: "AI Fundamentals",                             issuer: "IBM SkillBuild",                      link: "https://drive.google.com/file/d/10ANvgD2nzT3BNJq9kd9hqUzYTXS7cV5w/view?usp=sharing" },
+  { name: "Generative Models for Developers",            issuer: "Infosys Springboard",                 link: "https://drive.google.com/file/d/14XaWkYbJqwA1rO6JgIjP--RW04tM4xB4/view?usp=sharing" },
+  { name: "AI Primer Certification",                     issuer: "Infosys Springboard",                 link: "https://drive.google.com/file/d/196OIsYRSfzb5KE8xd_LTEb57rY0ldZ3E/view?usp=sharing" },
+];
+
+const ACHIEVEMENTS = [
+  { label: "GATE 2026",    highlight: "AIR 4412",           desc: "Top 5% among ~80,000 aspirants · Data Science & AI", link: "https://drive.google.com/file/d/15tqGIzfvH_1O9GICHDIWiAuxrHO-yviK/view?usp=sharing", icon: "🏆", color: "#f59e0b" },
+  { label: "SIH 2025",     highlight: "Internal Winner",    desc: "Outperformed 100+ teams · Smart India Hackathon 2025", link: null, icon: "🥇", color: "#6366f1" },
+  { label: "Flipkart GRiD 6.0", highlight: "Semi-Finalist", desc: "Top 10% nationally · Robotics Challenge 2024", link: null, icon: "🤖", color: "#ec4899" },
+  { label: "LeetCode",     highlight: "800+ Problems",      desc: "Top 15% globally · 30%+ improvement in coding speed", link: "https://leetcode.com/u/Ashok_Kumar_25/", icon: "💻", color: "#10b981" },
+];
+
+/* ─── Icons ──────────────────────────────────────────────────────────────────── */
+const GithubIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+  </svg>
+);
+const LinkedinIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+  </svg>
+);
+const EmailIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 01-2.06 0L2 7"/>
+  </svg>
+);
+const LinkIcon = ({ size = 15 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+    <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+  </svg>
+);
+const KaggleIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M18.825 23.859c-.022.092-.117.141-.281.141h-3.139c-.187 0-.351-.082-.492-.248l-5.178-6.589-1.448 1.374v5.111c0 .235-.117.352-.351.352H5.505c-.236 0-.354-.117-.354-.352V.353c0-.233.118-.353.354-.353h2.431c.234 0 .351.12.351.353v14.343l6.203-6.272c.165-.165.33-.246.495-.246h3.239c.144 0 .236.06.285.18.046.149.034.255-.036.315l-6.555 6.344 6.836 8.507c.095.104.117.208.07.334z"/>
+  </svg>
+);
+const LeetcodeIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M13.483 0a1.374 1.374 0 00-.961.438L7.116 6.226l-3.854 4.126a5.266 5.266 0 00-1.209 2.104 5.35 5.35 0 00-.125.513 5.527 5.527 0 00.062 2.362 5.83 5.83 0 00.349 1.017 5.938 5.938 0 001.271 1.818l4.277 4.193.039.038c2.248 2.165 5.852 2.133 8.063-.074l2.396-2.392c.54-.54.54-1.414.003-1.955a1.378 1.378 0 00-1.951-.003l-2.396 2.392a3.021 3.021 0 01-4.205.038l-.02-.019-4.276-4.193c-.652-.64-.972-1.469-.948-2.263a2.68 2.68 0 01.066-.523 2.545 2.545 0 01.619-1.164L9.13 8.114c1.058-1.134 3.204-1.27 4.43-.278l3.501 2.831c.593.48 1.461.387 1.94-.207a1.384 1.384 0 00-.207-1.943l-3.5-2.831c-.8-.647-1.766-1.045-2.774-1.202l2.015-2.158A1.384 1.384 0 0013.483 0z"/>
+  </svg>
+);
+const SunIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+  </svg>
+);
+const MoonIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 3a6 6 0 009 9 9 9 0 11-9-9z"/>
+  </svg>
+);
+
+/* ─── Theme ──────────────────────────────────────────────────────────────────── */
+function useTheme(dark) {
+  return {
+    bg:        dark ? "#06060a" : "#fafaf9",
+    bgAlt:     dark ? "#0e0e14" : "#f0f0ef",
+    surface:   dark ? "#13131a" : "#ffffff",
+    surfaceHov:dark ? "#1a1a24" : "#f7f7f7",
+    border:    dark ? "#1e1e2e" : "#e2e2df",
+    borderHov: dark ? "#3d3d5c" : "#c8c8c5",
+    text:      dark ? "#f0f0f5" : "#111118",
+    textSub:   dark ? "#8888aa" : "#666678",
+    textMid:   dark ? "#c0c0d8" : "#333344",
+    accent:    "#6366f1",
+    accent2:   "#a78bfa",
+    accent3:   "#ec4899",
+    glow:      dark ? "rgba(99,102,241,0.15)" : "rgba(99,102,241,0.08)",
+  };
 }
 
-/* ── Fade-in ── */
-function useFadeIn(threshold = .12) {
-  const ref = useRef(null); const [vis, setVis] = useState(false);
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVis(true); obs.disconnect(); } }, { threshold });
-    if (ref.current) obs.observe(ref.current); return () => obs.disconnect();
-  }, [threshold]);
-  return [ref, vis];
-}
-
-function Section({ id, children, style = {} }) {
-  const [ref, vis] = useFadeIn();
+/* ─── Section ────────────────────────────────────────────────────────────────── */
+const Section = ({ id, children, style, className = "" }) => {
+  const ref = useReveal(false);
   return (
-    <section id={id} ref={ref} style={{ opacity: vis ? 1 : 0, transform: vis ? "translateY(0)" : "translateY(26px)", transition: "opacity .6s ease,transform .6s ease", ...style }}>
-      {children}
+    <section id={id} style={style} className={className}>
+      <div ref={ref} className="scroll-reveal" style={{ maxWidth: 1060, margin: "0 auto", padding: "96px 24px" }}>
+        {children}
+      </div>
     </section>
   );
-}
-
-function SectionTitle({ children }) {
-  return (
-    <div style={{ marginBottom: 36 }}>
-      <h2 style={{ fontSize: 26, fontWeight: 800, color: "#fff", letterSpacing: -.5, margin: 0 }}>{children}</h2>
-      <div style={{ width: 44, height: 3, background: "linear-gradient(90deg,#3b82f6,#6366f1)", borderRadius: 2, marginTop: 10 }} />
-    </div>
-  );
-}
-
-const S = {
-  page: { background: "#080d1a", minHeight: "100vh", color: "#fff", fontFamily: "-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" },
-  wrap: { maxWidth: 1060, margin: "0 auto", padding: "0 24px" },
-  sec: { padding: "88px 24px" },
-  secAlt: { padding: "88px 24px", background: "rgba(255,255,255,.022)" },
-  card: { background: "rgba(13,20,38,.85)", border: "1px solid rgba(59,130,246,.14)", borderRadius: 16, padding: 28 },
-  tag: (col = "#6366f1") => ({ padding: "3px 10px", background: `${col}18`, border: `1px solid ${col}33`, borderRadius: 20, fontSize: 11, color: "#a5b4fc", fontWeight: 600, whiteSpace: "nowrap" }),
-  badge: { display: "flex", alignItems: "center", gap: 6, padding: "5px 11px", background: "rgba(59,130,246,.09)", border: "1px solid rgba(59,130,246,.18)", borderRadius: 20, fontSize: 12, color: "#cbd5e1", fontWeight: 500 },
 };
 
-/* ── Navbar ── */
-function Navbar({ active }) {
-  const [, setOpen] = useState(false);
-  const scroll = id => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); setOpen(false); };
-  return (
-    <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, background: "rgba(8,13,26,.93)", backdropFilter: "blur(14px)", borderBottom: "1px solid rgba(59,130,246,.12)" }}>
-      <div style={{ ...S.wrap, height: 58, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <span onClick={() => scroll("hero")} style={{ fontWeight: 800, fontSize: 17, color: "#3b82f6", cursor: "pointer", letterSpacing: -.3 }}>AKM<span style={{ color: "#6366f1" }}>.</span></span>
-        <div style={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-          {NAV_LINKS.map(l => (
-            <button key={l} onClick={() => scroll(l.toLowerCase())} style={{ padding: "5px 13px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 500, background: active === l.toLowerCase() ? "rgba(59,130,246,.16)" : "transparent", color: active === l.toLowerCase() ? "#93c5fd" : "#94a3b8", transition: "all .18s" }}>
-              {l}
-            </button>
-          ))}
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-/* ── Hero ── */
-function Hero() {
-  const [ri, setRi] = useState(0); const [fade, setFade] = useState(true);
-  useEffect(() => {
-    const t = setInterval(() => { setFade(false); setTimeout(() => { setRi(i => (i + 1) % ROLES.length); setFade(true); }, 380); }, 2600);
-    return () => clearInterval(t);
-  }, []);
-  const scroll = id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  return (
-    <div id="hero" style={{ position: "relative", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", background: "radial-gradient(ellipse 80% 60% at 50% 0%,rgba(59,130,246,.12) 0%,transparent 65%),linear-gradient(180deg,#080d1a 0%,#0a1020 100%)" }}>
-      <Particles />
-      <div style={{ position: "relative", zIndex: 1, textAlign: "center", padding: "0 24px", maxWidth: 700 }}>
-        <img
-          src={photo}
-          alt="Ashok Kumar Malineni"
-          style={{
-            width: 108,
-            height: 108,
-            borderRadius: "50%",
-            margin: "0 auto 28px",
-            display: "block",
-            objectFit: "cover",
-            border: "2.5px solid rgba(99,179,237,.35)",
-            boxShadow: "0 0 40px rgba(59,130,246,.25), 0 0 0 6px rgba(59,130,246,.07)",
-          }}
-        />
-        <p style={{ color: "#3b82f6", fontWeight: 700, fontSize: 11, letterSpacing: 4, textTransform: "uppercase", marginBottom: 14 }}>Computer Science · RGUKT RK Valley · B.Tech 2027</p>
-        <h1 style={{ fontSize: "clamp(30px,5.5vw,54px)", fontWeight: 800, color: "#f1f5f9", lineHeight: 1.08, marginBottom: 10, letterSpacing: -1.2 }}>
-          Ashok Kumar Malineni
-        </h1>
-        <div style={{ height: 34, overflow: "hidden", marginBottom: 20 }}>
-          <p style={{ fontSize: 19, fontWeight: 600, color: "#60a5fa", opacity: fade ? 1 : 0, transform: fade ? "translateY(0)" : "translateY(-10px)", transition: "all .32s ease", margin: 0 }}>
-            {ROLES[ri]}
-          </p>
-        </div>
-        <p style={{ color: "#64748b", fontSize: 15, lineHeight: 1.75, maxWidth: 500, margin: "0 auto 36px" }}>
-          Building intelligent systems where data meets real-world impact.
-        </p>
-        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-          <button onClick={() => scroll("projects")} style={{ padding: "11px 24px", borderRadius: 8, border: "none", fontWeight: 700, fontSize: 14, cursor: "pointer", background: "linear-gradient(135deg,#3b82f6,#6366f1)", color: "#fff", boxShadow: "0 4px 20px rgba(59,130,246,.35)" }}>View Projects</button>
-          <a href={LINKS.github} target="_blank" rel="noreferrer" style={{ padding: "11px 24px", borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: "pointer", background: "transparent", color: "#3b82f6", border: "1.5px solid #3b82f6", textDecoration: "none", display: "inline-block" }}>GitHub</a>
-          <button onClick={() => scroll("contact")} style={{ padding: "11px 24px", borderRadius: 8, border: "1.5px solid rgba(148,163,184,.25)", fontWeight: 600, fontSize: 14, cursor: "pointer", background: "transparent", color: "#94a3b8" }}>Contact Me</button>
-        </div>
-        <div style={{ marginTop: 40, display: "flex", justifyContent: "center", gap: 20, flexWrap: "wrap" }}>
-          {[{ l: "LinkedIn", h: LINKS.linkedin }, { l: "GitHub", h: LINKS.github }, { l: "LeetCode", h: LINKS.leetcode }, { l: "Email", h: LINKS.email }, { l: "Kaggle", h: LINKS.kaggle }].map(x => (
-            <a key={x.l} href={x.h} target="_blank" rel="noreferrer" style={{ color: "#475569", fontSize: 13, fontWeight: 500, textDecoration: "none", borderBottom: "1px solid rgba(71,85,105,.4)", paddingBottom: 1, transition: "color .2s" }}>{x.l}</a>
-          ))}
-        </div>
-      </div>
+const SectionTitle = ({ children, t, sub }) => (
+  <div style={{ marginBottom: 56 }}>
+    <p className="mono" style={{ fontSize: 11, letterSpacing: "0.15em", color: t.accent, marginBottom: 10, textTransform: "uppercase" }}>
+      ── {sub || children}
+    </p>
+    <h2 style={{ fontSize: "clamp(28px,5vw,42px)", fontWeight: 800, letterSpacing: "-1px", color: t.text, lineHeight: 1.1 }}>
+      {children}
+    </h2>
+    <div style={{ marginTop: 14, display: "flex", gap: 6, alignItems: "center" }}>
+      <div style={{ width: 40, height: 3, background: `linear-gradient(90deg, ${t.accent}, ${t.accent2})`, borderRadius: 99 }} />
+      <div style={{ width: 8, height: 3, background: t.accent3, borderRadius: 99 }} />
     </div>
-  );
-}
+  </div>
+);
 
-/* ── About ── */
-function About() {
-  const stats = [{ val: "9.10", label: "B.Tech CGPA" }, { val: "9.96", label: "PUC CGPA" }, { val: "800+", label: "LeetCode Problems" }, { val: "AIR 4412", label: "GATE 2026 DS&AI" }];
+/* ─── Main ────────────────────────────────────────────────────────────────────── */
+export default function Portfolio() {
+  const [dark, setDark] = useState(false);
+  const [roleIdx, setRoleIdx] = useState(0);
+  const [roleKey, setRoleKey] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const t = useTheme(dark);
+
+  useEffect(() => {
+    const timer = setInterval(() => { setRoleIdx((i) => (i + 1) % ROLES.length); setRoleKey((k) => k + 1); }, 2600);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const navLinks = ["About", "Skills", "Projects", "Experience", "Certifications", "Achievements", "Contact"];
+
   return (
-    <Section id="about" style={S.sec}>
-      <div style={S.wrap}>
-        <SectionTitle>About Me</SectionTitle>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 48, alignItems: "start" }}>
-          <div>
-            <p style={{ color: "#94a3b8", fontSize: 15, lineHeight: 1.85, margin: "0 0 16px" }}>
-              I'm a Computer Science student at RGUKT RK Valley (B.Tech 2027), specializing in Machine Learning, AI and backend development. I build production-ready AI systems — from stateful LangGraph agents and intelligent ETL pipelines to computer vision applications — turning raw data into real-world solutions.
-            </p>
-            <p style={{ color: "#94a3b8", fontSize: 15, lineHeight: 1.85, margin: 0 }}>
-              I am driven by building intelligent systems where data meets real-world impact, with a strong focus on the AI/ML and backend ecosystem. My expertise covers <span style={{ color: "#93c5fd", fontWeight: 600 }}>Python, FastAPI, Machine Learning, Deep Learning, Large Language Models (LLMs), RAG systems, LangChain, and Vector Databases</span>.
+    <div style={{ minHeight: "100vh", background: t.bg, color: t.text, transition: "background 0.4s, color 0.4s" }}>
+      <Fonts />
+
+      {/* ── Navbar ── */}
+      <nav style={{
+        position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, height: 58,
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        padding: "0 clamp(16px, 5vw, 64px)",
+        background: dark ? "rgba(6,6,10,0.85)" : "rgba(250,250,249,0.85)",
+        backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)",
+        borderBottom: `1px solid ${scrolled ? t.border : "transparent"}`,
+        transition: "border-color 0.3s, background 0.3s",
+      }}>
+        <a href="#top" style={{ fontWeight: 800, fontSize: 16, background: `linear-gradient(135deg, ${t.accent}, ${t.accent2})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", textDecoration: "none", letterSpacing: "1px" }}>
+          AKM
+        </a>
+        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          {navLinks.map((n) => (
+            <a key={n} href={`#${n.toLowerCase()}`} className="nav-link" style={{
+              fontSize: 12, fontWeight: 600, color: t.textSub, textDecoration: "none",
+              transition: "color 0.2s", letterSpacing: "0.03em",
+            }}
+            onMouseEnter={(e) => (e.target.style.color = t.accent)}
+            onMouseLeave={(e) => (e.target.style.color = t.textSub)}
+            >{n}</a>
+          ))}
+          <button onClick={() => setDark(!dark)} style={{
+            width: 34, height: 34, borderRadius: "50%", border: `1px solid ${t.border}`,
+            background: t.surface, color: t.textSub, cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s",
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.borderColor = t.accent; e.currentTarget.style.color = t.accent; }}
+          onMouseLeave={(e) => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.textSub; }}
+          aria-label="Toggle theme">
+            {dark ? <SunIcon /> : <MoonIcon />}
+          </button>
+        </div>
+      </nav>
+
+      {/* ── Hero ── */}
+      <section id="top" style={{
+        minHeight: "100vh", display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center",
+        padding: "80px 24px 0", position: "relative", overflow: "hidden",
+      }}>
+        {/* Mesh gradient background */}
+        <div style={{
+          position: "absolute", inset: 0, pointerEvents: "none",
+          background: dark
+            ? "radial-gradient(ellipse 80% 60% at 50% 10%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 40% at 80% 80%, rgba(236,72,153,0.07) 0%, transparent 60%)"
+            : "radial-gradient(ellipse 80% 60% at 50% 10%, rgba(99,102,241,0.07) 0%, transparent 60%), radial-gradient(ellipse 60% 40% at 80% 80%, rgba(236,72,153,0.05) 0%, transparent 60%)",
+        }} />
+        {/* Dot grid */}
+        <div style={{
+          position: "absolute", inset: 0, pointerEvents: "none",
+          backgroundImage: `radial-gradient(${dark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)"} 1px, transparent 1px)`,
+          backgroundSize: "32px 32px",
+        }} />
+
+        {/* Floating decorative ring */}
+        <div style={{
+          position: "absolute", top: "15%", right: "10%",
+          width: 160, height: 160, borderRadius: "50%",
+          border: `1px solid ${dark ? "rgba(99,102,241,0.12)" : "rgba(99,102,241,0.08)"}`,
+          animation: "rotateSlow 20s linear infinite", pointerEvents: "none",
+        }}>
+          <div style={{
+            position: "absolute", top: -4, left: "50%", transform: "translateX(-50%)",
+            width: 8, height: 8, borderRadius: "50%", background: t.accent,
+          }} />
+        </div>
+
+        <div style={{ position: "relative", maxWidth: 900, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 0 }}>
+          
+          {/* Photo */}
+          <div className="hero-photo-enter" style={{
+            marginBottom: 32,
+            position: "relative", display: "inline-block",
+          }}>
+            <div style={{
+              width: 120, height: 120, borderRadius: "50%",
+              background: `linear-gradient(135deg, ${t.accent}, ${t.accent2}, ${t.accent3})`,
+              padding: 3, animation: "float 5s ease-in-out infinite",
+            }}>
+              <div style={{
+                width: "100%", height: "100%", borderRadius: "50%",
+                background: t.surface,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                overflow: "hidden", fontSize: 42, fontWeight: 800,
+                color: t.accent, letterSpacing: "-1px",
+              }}>
+                <img src={photo} alt="Ashok Kumar" style={{width:"100%",height:"100%",objectFit:"cover"}} />
+              </div>
+            </div>
+            <div style={{
+              position: "absolute", bottom: 4, right: 4,
+              width: 22, height: 22, borderRadius: "50%",
+              background: "#22c55e", border: `3px solid ${t.bg}`,
+              animation: "pulseGlow 2.5s infinite",
+            }} />
+          </div>
+
+          {/* Status badge */}
+          <div className="hero-enter hero-enter-1" style={{
+            display: "inline-flex", alignItems: "center", gap: 8,
+            fontSize: 11, fontWeight: 600, padding: "6px 16px", borderRadius: 999,
+            background: t.surface, border: `1px solid ${t.border}`,
+            color: t.textSub, marginBottom: 22, letterSpacing: "0.06em",
+          }}>
+            <span className="mono">✦ Open to opportunities</span>
+          </div>
+
+          {/* Name */}
+          <h1 className="hero-enter hero-enter-2" style={{
+            fontSize: "clamp(44px, 9vw, 82px)", fontWeight: 800,
+            letterSpacing: "-3px", lineHeight: 1, marginBottom: 12,
+            color: t.text, textAlign: "center",
+          }}>
+            Ashok Kumar{" "}
+            <span style={{ background: `linear-gradient(135deg, ${t.accent}, ${t.accent2})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+              Malineni
+            </span>
+          </h1>
+
+          {/* Animated role */}
+          <div className="hero-enter hero-enter-3" style={{ height: 30, marginBottom: 20, overflow: "hidden" }}>
+            <p key={roleKey} className="role-enter mono" style={{ fontSize: 15, fontWeight: 500, color: t.accent2, letterSpacing: "0.05em" }}>
+              ↳ {ROLES[roleIdx]}
             </p>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-            {stats.map(s => (
-              <div key={s.label} style={{ background: "rgba(59,130,246,.07)", border: "1px solid rgba(59,130,246,.18)", borderRadius: 14, padding: "22px 16px", textAlign: "center" }}>
-                <div style={{ fontSize: 26, fontWeight: 800, color: "#3b82f6", letterSpacing: -.5 }}>{s.val}</div>
-                <div style={{ fontSize: 11, color: "#64748b", marginTop: 5, fontWeight: 600, textTransform: "uppercase", letterSpacing: .8 }}>{s.label}</div>
+
+          {/* Tagline */}
+          <p className="hero-enter hero-enter-4 serif" style={{
+            fontSize: "clamp(15px, 2vw, 18px)", lineHeight: 1.8, color: t.textSub,
+            maxWidth: 520, textAlign: "center", margin: "0 auto 40px", fontStyle: "italic",
+          }}>
+            CS student building production AI systems — RAG pipelines, CV models, and intelligent agents. Turning raw data into real-world impact.
+          </p>
+
+          {/* Social links */}
+          <div className="hero-enter hero-enter-4" style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
+            {[
+              { icon: <GithubIcon />, href: LINKS.github, label: "GitHub" },
+              { icon: <LinkedinIcon />, href: LINKS.linkedin, label: "LinkedIn" },
+              { icon: <EmailIcon />, href: `mailto:${LINKS.email}`, label: "Email" },
+              { icon: <KaggleIcon />, href: LINKS.kaggle, label: "Kaggle" },
+              { icon: <LeetcodeIcon />, href: LINKS.leetcode, label: "LeetCode" },
+            ].map(({ icon, href, label }) => (
+              <SocialLink key={label} href={href} icon={icon} label={label} t={t} />
+            ))}
+          </div>
+        </div>
+
+        {/* Scroll indicator */}
+        <div style={{
+          position: "absolute", bottom: 36, display: "flex", flexDirection: "column",
+          alignItems: "center", gap: 6, color: t.textSub, opacity: 0.4,
+        }}>
+          <span className="mono" style={{ fontSize: 10, letterSpacing: "0.15em" }}>scroll</span>
+          <div style={{ width: 1, height: 36, background: "currentColor" }} />
+        </div>
+      </section>
+
+      {/* ── About ── */}
+      <Section id="about" style={{ background: t.bgAlt }}>
+        <SectionTitle t={t} sub="Who I Am">About</SectionTitle>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 60 }}>
+          <div>
+            <p className="serif" style={{ fontSize: 16, lineHeight: 2, color: t.textSub, marginBottom: 18, fontStyle: "italic" }}>
+              I'm a Computer Science student at RGUKT RK Valley, specializing in Machine Learning and AI. I build end-to-end systems — ETL pipelines, conversational AI agents, and computer vision applications — with a strong focus on production-quality code.
+            </p>
+            <p style={{ fontSize: 14, lineHeight: 1.9, color: t.textSub }}>
+              Beyond frameworks, I care about fundamentals: algorithms, mathematics, and systems thinking. I've solved 800+ DSA problems on LeetCode and qualified GATE 2026 in the top 5% — both reflect how I approach every problem.
+            </p>
+          </div>
+          <div>
+            {[
+              { label: "Machine Learning & AI",   val: "RAG · LangChain · CV · NLP", icon: "🤖" },
+              { label: "Problem Solving (DSA)",   val: "800+ LeetCode · Top 15% Global", icon: "🧩" },
+              { label: "Math Foundation",         val: "Linear Algebra · Probability · Stats", icon: "📐" },
+              { label: "Education",               val: "B.Tech CSE · CGPA 9.10 · 2027", icon: "🎓" },
+              { label: "Location",                val: "Kadapa, Andhra Pradesh, India", icon: "📍" },
+            ].map(({ label, val, icon }) => (
+              <div key={label} style={{
+                display: "flex", alignItems: "center", gap: 16,
+                padding: "16px 0", borderBottom: `1px solid ${t.border}`,
+              }}>
+                <span style={{ fontSize: 20 }}>{icon}</span>
+                <div style={{ flex: 1, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: t.textMid }}>{label}</span>
+                  <span className="mono" style={{ fontSize: 11, color: t.textSub, textAlign: "right" }}>{val}</span>
+                </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
-    </Section>
-  );
-}
+      </Section>
 
-/* ── Skills ── */
-function Skills() {
-  return (
-    <Section id="skills" style={S.secAlt}>
-      <div style={S.wrap}>
-        <SectionTitle>Technical Skills</SectionTitle>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 20 }}>
-          {Object.entries(SKILLS).map(([grp, items]) => (
-            <div key={grp} style={{ ...S.card, padding: 22 }}>
-              <h3 style={{ color: "#60a5fa", fontSize: 11, fontWeight: 700, letterSpacing: 2.5, textTransform: "uppercase", margin: "0 0 16px" }}>{grp}</h3>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-                {items.map(s => (
-                  <span key={s} style={S.badge}><span style={{ fontSize: 13 }}>{SKILL_ICONS[s] || "💡"}</span>{s}</span>
-                ))}
-              </div>
-            </div>
-          ))}
+      {/* ── Skills ── */}
+      <Section id="skills">
+        <SectionTitle t={t} sub="What I Work With">Skills</SectionTitle>
+        <SkillsGrid t={t} />
+      </Section>
+
+      {/* ── Projects ── */}
+      <Section id="projects" style={{ background: t.bgAlt }}>
+        <SectionTitle t={t} sub="Things I've Built">Projects</SectionTitle>
+        <ProjectsGrid t={t} />
+      </Section>
+
+      {/* ── Experience ── */}
+      <Section id="experience">
+        <SectionTitle t={t} sub="Where I've Contributed">Experience</SectionTitle>
+        <div style={{ position: "relative" }}>
+          {/* Timeline line */}
+          <div style={{
+            position: "absolute", left: 20, top: 0, bottom: 0, width: 2,
+            background: `linear-gradient(to bottom, ${t.accent}, ${t.accent2}, transparent)`,
+          }} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 32, paddingLeft: 56 }}>
+            <ExperienceCard
+              title="Open Source Contributor"
+              org="GirlScript Summer of Code"
+              period="Jul 2025 – Sep 2025"
+              status="completed"
+              bullets={[
+                "Built a real-time face accessory detection system using OpenCV and deep learning with cooldown-based gTTS voice prompts, night-mode enhancement, and tamper detection.",
+                "Designed NLP-based PDF extraction pipelines cutting manual preprocessing by ~60%; built a collaborative filtering recommendation model from scratch.",
+                "Contributed 13 merged pull requests across OpenCV, NLP, and ML repositories.",
+              ]}
+              certLink="https://drive.google.com/file/d/16nMIVjdJ6DRTmnaGtmMl9iKLoVyq0FPd/view?usp=sharing"
+              t={t}
+            />
+            <ExperienceCard
+              title="Batch Representative"
+              org="SRC Club — CSE Department"
+              period="Jul 2025 – Apr 2026"
+              status="completed"
+              bullets={[
+                "Acted as a bridge between students and faculty, representing batch concerns and coordinating feedback effectively across the department.",
+                "Organized and coordinated departmental events, workshops, and programs alongside club members throughout the academic year.",
+              ]}
+              certLink="https://drive.google.com/file/d/1infjjX64pAhqa4L-TiCEoin-RmtCn9eu/view?usp=sharing"
+              t={t}
+            />
+          </div>
         </div>
-      </div>
-    </Section>
+      </Section>
+
+      {/* ── Certifications ── */}
+      <Section id="certifications" style={{ background: t.bgAlt }}>
+        <SectionTitle t={t} sub="Credentials">Certifications</SectionTitle>
+        <CertList t={t} />
+      </Section>
+
+      {/* ── Achievements ── */}
+      <Section id="achievements">
+        <SectionTitle t={t} sub="Milestones">Achievements</SectionTitle>
+        <AchievementGrid t={t} />
+      </Section>
+
+      {/* ── Contact ── */}
+      <Section id="contact" style={{ background: t.bgAlt }}>
+        <div style={{ textAlign: "center", maxWidth: 520, margin: "0 auto" }}>
+          <SectionTitle t={t} sub="Let's Connect">Contact</SectionTitle>
+          <p className="serif" style={{ fontSize: 16, lineHeight: 1.9, color: t.textSub, marginBottom: 36, fontStyle: "italic" }}>
+            Open to ML/AI internships, research collaborations, and interesting projects. I reply fast — drop me an email.
+          </p>
+          <a
+            href={`mailto:${LINKS.email}`}
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 10,
+              background: `linear-gradient(135deg, ${t.accent}, ${t.accent2})`,
+              color: "#fff", textDecoration: "none",
+              fontSize: 14, fontWeight: 700, padding: "14px 28px", borderRadius: 14,
+              transition: "transform 0.2s, box-shadow 0.2s",
+              boxShadow: `0 6px 24px rgba(99,102,241,0.35)`,
+              letterSpacing: "0.02em",
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 10px 30px rgba(99,102,241,0.45)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 6px 24px rgba(99,102,241,0.35)"; }}
+          >
+            <EmailIcon size={17} /> {LINKS.email}
+          </a>
+          <div style={{ display: "flex", justifyContent: "center", gap: 12, marginTop: 28 }}>
+            {[
+              { icon: <GithubIcon size={18} />, href: LINKS.github },
+              { icon: <LinkedinIcon size={18} />, href: LINKS.linkedin },
+              { icon: <KaggleIcon size={18} />, href: LINKS.kaggle },
+            ].map(({ icon, href }) => (
+              <a key={href} href={href} target="_blank" rel="noopener noreferrer" style={{
+                padding: 12, borderRadius: 12, border: `1px solid ${t.border}`,
+                color: t.textSub, textDecoration: "none", transition: "all 0.2s",
+                display: "flex", alignItems: "center", background: t.surface,
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = t.accent; e.currentTarget.style.color = t.accent; e.currentTarget.style.background = t.surfaceHov; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.textSub; e.currentTarget.style.background = t.surface; }}
+              >{icon}</a>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      {/* ── Footer ── */}
+      <footer style={{
+        textAlign: "center", padding: "28px 16px", fontSize: 11,
+        color: t.textSub, borderTop: `1px solid ${t.border}`,
+        background: t.bg,
+      }}>
+        <span className="mono">Built with React — Ashok Kumar Malineni © 2026</span>
+      </footer>
+    </div>
   );
 }
 
-/* ── Projects ── */
-function ProjectCard({ p }) {
-  const [h, setH] = useState(false);
+/* ─── Sub-components ─────────────────────────────────────────────────────────── */
+
+function SocialLink({ href, icon, label, t }) {
+  const [hov, setHov] = useState(false);
   return (
-    <div onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)}
-      style={{ ...S.card, borderColor: h ? `${p.accent}55` : "rgba(59,130,246,.14)", transform: h ? "translateY(-5px)" : "translateY(0)", transition: "all .25s", display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-        <h3 style={{ color: "#f1f5f9", fontSize: 16, fontWeight: 700, lineHeight: 1.3, margin: 0 }}>{p.title}</h3>
-        <a href={p.link} target="_blank" rel="noreferrer" title="GitHub" style={{ color: "#475569", fontSize: 18, textDecoration: "none", flexShrink: 0, transition: "color .2s", paddingTop: 2 }}>
-          ⬡
-        </a>
+    <a href={href} target={href.startsWith("mailto") ? "_self" : "_blank"} rel="noopener noreferrer"
+      style={{
+        display: "flex", alignItems: "center", gap: 7,
+        fontSize: 12, fontWeight: 600, padding: "9px 18px", borderRadius: 12,
+        border: `1px solid ${hov ? t.accent : t.border}`,
+        color: hov ? t.accent : t.textSub,
+        background: hov ? t.surfaceHov : t.surface, textDecoration: "none",
+        transition: "all 0.2s", transform: hov ? "translateY(-2px)" : "none",
+        boxShadow: hov ? `0 6px 20px ${t.glow}` : "none",
+        letterSpacing: "0.03em",
+      }}
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+    >
+      {icon} {label}
+    </a>
+  );
+}
+
+function SkillsGrid({ t }) {
+  const ref = useReveal(true);
+  return (
+    <div ref={ref} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 16 }}>
+      {SKILLS.map(({ cat, items, icon }) => (
+        <SkillCard key={cat} cat={cat} items={items} icon={icon} t={t} />
+      ))}
+    </div>
+  );
+}
+
+function SkillCard({ cat, items, icon, t }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div className="stagger-child" style={{
+      padding: 20, borderRadius: 16,
+      border: `1px solid ${hov ? t.accent : t.border}`,
+      background: hov ? t.surfaceHov : t.surface,
+      transition: "transform 0.22s, box-shadow 0.22s, border-color 0.22s, background 0.22s",
+      transform: hov ? "translateY(-4px)" : "none",
+      boxShadow: hov ? `0 10px 30px ${t.glow}` : "none",
+    }}
+    onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+        <span style={{ fontSize: 20 }}>{icon}</span>
+        <h3 className="mono" style={{ fontSize: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.12em", color: t.accent }}>
+          {cat}
+        </h3>
       </div>
-      <p style={{ color: "#64748b", fontSize: 13.5, lineHeight: 1.7, margin: 0 }}>{p.desc}</p>
-      <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 7 }}>
-        {p.bullets.map((b, i) => (
-          <li key={i} style={{ display: "flex", gap: 9, color: "#94a3b8", fontSize: 12.5, lineHeight: 1.65 }}>
-            <span style={{ color: p.accent, marginTop: 2, flexShrink: 0 }}>▸</span>{b}
-          </li>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {items.map((item) => (
+          <span key={item} className="mono" style={{
+            fontSize: 11, padding: "3px 9px", borderRadius: 7,
+            background: t.bgAlt, color: t.textSub, border: `1px solid ${t.border}`,
+            transition: "color 0.2s",
+          }}>{item}</span>
         ))}
-      </ul>
-      <div style={{ background: `${p.accent}14`, border: `1px solid ${p.accent}30`, borderRadius: 8, padding: "7px 12px", fontSize: 12, color: "#93c5fd", fontWeight: 600 }}>
-        📊 {p.metric}
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
-        {p.stack.map(t => <span key={t} style={S.tag(p.accent)}>{t}</span>)}
       </div>
     </div>
   );
 }
 
-function Projects() {
+function ProjectsGrid({ t }) {
+  const ref = useReveal(true);
   return (
-    <Section id="projects" style={S.sec}>
-      <div style={S.wrap}>
-        <SectionTitle>Projects</SectionTitle>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(290px,1fr))", gap: 22 }}>
-          {PROJECTS.map(p => <ProjectCard key={p.title} p={p} />)}
-        </div>
-      </div>
-    </Section>
+    <div ref={ref} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))", gap: 20 }}>
+      {PROJECTS.map((p) => <ProjectCard key={p.title} project={p} t={t} />)}
+    </div>
   );
 }
 
-/* ── Experience ── */
-function Experience() {
-  const bullets = [
-    "Developed a real-time face accessory detection system using OpenCV and deep learning for live security workflows, with cooldown-based gTTS voice prompts, night-mode enhancement, tamper detection, and admin-configurable confidence thresholds.",
-    "Designed NLP-based PDF extraction pipelines cutting manual preprocessing effort by ~60% via automated text and metadata parsing; built a collaborative filtering recommendation model from scratch.",
-    "Contributed 13 merged pull requests across OpenCV, NLP, and ML repositories, enhancing core functionality and resolving critical bugs.",
-  ];
+function ProjectCard({ project, t }) {
+  const { title, stack, desc, link, color } = project;
+  const [hov, setHov] = useState(false);
   return (
-    <Section id="experience" style={S.secAlt}>
-      <div style={S.wrap}>
-        <SectionTitle>Experience</SectionTitle>
-        <div style={{ display: "flex", gap: 22, alignItems: "flex-start" }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 4, flexShrink: 0 }}>
-            <div style={{ width: 13, height: 13, borderRadius: "50%", background: "#3b82f6", boxShadow: "0 0 0 4px rgba(59,130,246,.18)" }} />
-            <div style={{ width: 2, flex: 1, background: "linear-gradient(180deg,rgba(59,130,246,.35),transparent)", marginTop: 6, minHeight: 120 }} />
+    <div className="stagger-child" style={{
+      padding: 24, borderRadius: 18,
+      border: `1px solid ${hov ? color + "55" : t.border}`,
+      background: t.surface, display: "flex", flexDirection: "column",
+      transition: "transform 0.25s, box-shadow 0.25s, border-color 0.25s",
+      transform: hov ? "translateY(-5px)" : "none",
+      boxShadow: hov ? `0 16px 40px ${color}22` : "none",
+      position: "relative", overflow: "hidden",
+    }}
+    onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+    >
+      {/* Color accent bar */}
+      <div style={{
+        position: "absolute", top: 0, left: 0, right: 0, height: 3,
+        background: `linear-gradient(90deg, ${color}, ${color}88)`,
+        opacity: hov ? 1 : 0.4, transition: "opacity 0.25s",
+      }} />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12, gap: 12, marginTop: 8 }}>
+        <h3 style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.4, color: t.text }}>{title}</h3>
+        <a href={link} target="_blank" rel="noopener noreferrer" style={{
+          flexShrink: 0, padding: "6px 8px", borderRadius: 8,
+          border: `1px solid ${t.border}`, color: t.textSub,
+          textDecoration: "none", display: "flex", alignItems: "center",
+          transition: "all 0.2s",
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.borderColor = color; e.currentTarget.style.color = color; }}
+        onMouseLeave={(e) => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.color = t.textSub; }}
+        ><LinkIcon size={13} /></a>
+      </div>
+      <p style={{ fontSize: 13, lineHeight: 1.8, color: t.textSub, flex: 1, marginBottom: 18 }}>{desc}</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {stack.map((s) => (
+          <span key={s} className="mono" style={{
+            fontSize: 10, padding: "3px 8px", borderRadius: 6,
+            background: `${color}15`, color: color,
+            border: `1px solid ${color}30`,
+          }}>{s}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ExperienceCard({ title, org, period, status, bullets, certLink, t }) {
+  return (
+    <div style={{
+      padding: "26px 30px", borderRadius: 18,
+      border: `1px solid ${t.border}`, background: t.surface,
+      position: "relative",
+    }}>
+      {/* Timeline dot */}
+      <div style={{
+        position: "absolute", left: -44, top: 28,
+        width: 16, height: 16, borderRadius: "50%",
+        background: `linear-gradient(135deg, #6366f1, #a78bfa)`,
+        border: `3px solid ${t.bg}`,
+        boxShadow: "0 0 0 2px #6366f1",
+      }} />
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 18 }}>
+        <div>
+          <h3 style={{ fontSize: 16, fontWeight: 800, color: t.text, marginBottom: 4 }}>{title}</h3>
+          <p style={{ fontSize: 13, fontWeight: 700, background: `linear-gradient(135deg, #6366f1, #a78bfa)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{org}</p>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+          <span className="mono" style={{
+            fontSize: 11, padding: "5px 12px", borderRadius: 999,
+            background: t.bgAlt, border: `1px solid ${t.border}`, color: t.textSub,
+          }}>{period}</span>
+          {status === "completed" && (
+            <span className="mono" style={{
+              fontSize: 10, padding: "3px 10px", borderRadius: 999,
+              background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)",
+              color: "#22c55e",
+            }}>✓ Completed</span>
+          )}
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {bullets.map((b, i) => (
+          <div key={i} style={{ display: "flex", gap: 12, fontSize: 13, color: t.textSub, lineHeight: 1.75 }}>
+            <span style={{
+              width: 20, height: 20, borderRadius: 6, flexShrink: 0,
+              background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.2)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 10, color: "#6366f1", fontWeight: 700, marginTop: 2,
+            }}>{i + 1}</span>
+            {b}
           </div>
-          <div style={{ ...S.card, flex: 1 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 20 }}>
-              <div>
-                <h3 style={{ color: "#f1f5f9", fontSize: 17, fontWeight: 700, margin: "0 0 4px" }}>Open Source Contributor</h3>
-                <a href={LINKS.gssoc} target="_blank" rel="noreferrer" style={{ color: "#3b82f6", fontSize: 14, fontWeight: 600, textDecoration: "none" }}>GirlScript Summer of Code ↗</a>
-              </div>
-              <span style={{ padding: "4px 13px", background: "rgba(59,130,246,.1)", border: "1px solid rgba(59,130,246,.22)", borderRadius: 20, fontSize: 12, color: "#93c5fd", fontWeight: 600, height: "fit-content" }}>Jul – Sep 2025</span>
-            </div>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              {bullets.map((b, i) => (
-                <li key={i} style={{ display: "flex", gap: 10, color: "#94a3b8", fontSize: 14, lineHeight: 1.75 }}>
-                  <span style={{ color: "#3b82f6", marginTop: 3, flexShrink: 0 }}>▸</span>{b}
-                </li>
-              ))}
-            </ul>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 18 }}>
-              {["OpenCV", "NLP", "ML", "Python", "gTTS", "PDF Extraction"].map(t => <span key={t} style={S.tag()}>{t}</span>)}
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
-    </Section>
+      {certLink && (
+        <a href={certLink} target="_blank" rel="noopener noreferrer" style={{
+          display: "inline-flex", alignItems: "center", gap: 6, marginTop: 18,
+          fontSize: 12, fontWeight: 700, padding: "7px 14px", borderRadius: 9,
+          background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.25)",
+          color: "#6366f1", textDecoration: "none", transition: "all 0.2s",
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(99,102,241,0.18)"; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(99,102,241,0.1)"; }}
+        >
+          <LinkIcon size={11} /> View Certificate
+        </a>
+      )}
+    </div>
   );
 }
 
-/* ── Achievements ── */
-function Achievements() {
+function CertList({ t }) {
+  const ref = useReveal(true);
   return (
-    <Section id="achievements" style={S.sec}>
-      <div style={S.wrap}>
-        <SectionTitle>Achievements</SectionTitle>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 18 }}>
-          {ACHIEVEMENTS.map(a => (
-            <div key={a.title} style={{ ...S.card, textAlign: "center", padding: "28px 20px" }}>
-              <div style={{ fontSize: 38, marginBottom: 14 }}>{a.icon}</div>
-              <h3 style={{ color: "#f1f5f9", fontSize: 15, fontWeight: 700, margin: "0 0 8px" }}>{a.title}</h3>
-              <p style={{ color: "#60a5fa", fontSize: 13, fontWeight: 500, margin: 0 }}>{a.sub}</p>
-              {a.link && <a href={a.link} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 12, color: "#3b82f6", fontSize: 12, textDecoration: "none", fontWeight: 600 }}>View Certificate ↗</a>}
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
+    <div ref={ref} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {CERTIFICATIONS.map(({ name, issuer, link }, i) => (
+        <CertCard key={name} name={name} issuer={issuer} link={link} index={i} t={t} />
+      ))}
+    </div>
   );
 }
 
-/* ── Certifications ── */
-function Certifications() {
+function CertCard({ name, issuer, link, index, t }) {
+  const [hov, setHov] = useState(false);
+  const colors = ["#6366f1", "#a78bfa", "#ec4899", "#f59e0b", "#10b981"];
+  const c = colors[index % colors.length];
   return (
-    <Section id="certifications" style={S.secAlt}>
-      <div style={S.wrap}>
-        <SectionTitle>Certifications</SectionTitle>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 14 }}>
-          {CERTS.map(c => (
-            <a key={c.name} href={c.link} target="_blank" rel="noreferrer" style={{ ...S.card, display: "flex", alignItems: "center", gap: 16, padding: "18px 22px", textDecoration: "none", transition: "border-color .2s", borderColor: "rgba(59,130,246,.14)" }}>
-              <div style={{ width: 42, height: 42, borderRadius: 10, background: "rgba(59,130,246,.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0 }}>🏅</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ color: "#e2e8f0", fontSize: 13.5, fontWeight: 600, lineHeight: 1.35, margin: "0 0 4px" }}>{c.name}</p>
-                <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>{c.provider}</p>
-              </div>
-              <span style={{ color: "#3b82f6", fontSize: 14, flexShrink: 0 }}>↗</span>
-            </a>
-          ))}
-        </div>
+    <div className="stagger-child" style={{
+      display: "flex", alignItems: "center", gap: 18,
+      padding: "18px 22px", borderRadius: 14,
+      border: `1px solid ${hov ? c + "55" : t.border}`,
+      background: t.surface, transition: "all 0.22s",
+      boxShadow: hov ? `0 6px 24px ${c}18` : "none",
+      transform: hov ? "translateX(4px)" : "none",
+    }}
+    onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+    >
+      <div style={{
+        width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+        background: `${c}18`, border: `1px solid ${c}33`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: 16,
+      }}>🎖️</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ fontSize: 14, fontWeight: 700, color: t.text, lineHeight: 1.4 }}>{name}</p>
+        <p className="mono" style={{ fontSize: 11, color: t.textSub, marginTop: 3 }}>{issuer}</p>
       </div>
-    </Section>
+      <a href={link} target="_blank" rel="noopener noreferrer" style={{
+        flexShrink: 0, display: "flex", alignItems: "center", gap: 6,
+        fontSize: 12, fontWeight: 700, padding: "7px 14px", borderRadius: 9,
+        background: `${c}15`, border: `1px solid ${c}40`,
+        color: c, textDecoration: "none", transition: "all 0.2s", whiteSpace: "nowrap",
+      }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = `${c}28`; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = `${c}15`; }}
+      >
+        View <LinkIcon size={11} />
+      </a>
+    </div>
   );
 }
 
-/* ── Contact ── */
-function Contact() {
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [sent, setSent] = useState(false);
-  const contactLinks = [
-    { icon: "✉️", label: "Email", val: "ashokkumarmalineni25@gmail.com", href: LINKS.email },
-    { icon: "💼", label: "LinkedIn", val: "linkedin.com/in/ashok025", href: LINKS.linkedin },
-    { icon: "⬡", label: "GitHub", val: "github.com/AshokKumar2525", href: LINKS.github },
-    { icon: "⚡", label: "LeetCode", val: "leetcode.com/u/Ashok_Kumar_25", href: LINKS.leetcode },
-  ];
+function AchievementGrid({ t }) {
+  const ref = useReveal(true);
   return (
-    <Section id="contact" style={S.sec}>
-      <div style={S.wrap}>
-        <SectionTitle>Get In Touch</SectionTitle>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(290px,1fr))", gap: 40 }}>
-          <div>
-            <p style={{ color: "#94a3b8", fontSize: 15, lineHeight: 1.85, marginBottom: 28 }}>
-              Open to internships, research collaborations, and exciting ML/AI projects. I'd love to connect!
-            </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {contactLinks.map(l => (
-                <a key={l.label} href={l.href} target="_blank" rel="noreferrer"
-                  style={{ display: "flex", alignItems: "center", gap: 14, padding: "13px 16px", ...S.card, textDecoration: "none", borderRadius: 10, transition: "border-color .2s" }}>
-                  <span style={{ fontSize: 20 }}>{l.icon}</span>
-                  <div>
-                    <p style={{ color: "#475569", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, margin: "0 0 2px" }}>{l.label}</p>
-                    <p style={{ color: "#cbd5e1", fontSize: 13, margin: 0 }}>{l.val}</p>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </div>
-          <div style={{ ...S.card, padding: 28 }}>
-            {sent ? (
-              <div style={{ textAlign: "center", padding: "44px 0" }}>
-                <div style={{ fontSize: 48, marginBottom: 16 }}>✅</div>
-                <p style={{ color: "#60a5fa", fontSize: 17, fontWeight: 700, margin: "0 0 8px" }}>Message sent!</p>
-                <p style={{ color: "#64748b", fontSize: 13 }}>I'll get back to you soon.</p>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <h3 style={{ color: "#f1f5f9", fontSize: 16, fontWeight: 700, margin: "0 0 4px" }}>Send a message</h3>
-                {["name", "email"].map(f => (
-                  <input key={f} type={f === "email" ? "email" : "text"} placeholder={f === "name" ? "Your Name" : "Your Email"} value={form[f]}
-                    onChange={e => setForm(p => ({ ...p, [f]: e.target.value }))}
-                    style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(59,130,246,.18)", borderRadius: 8, padding: "10px 14px", color: "#e2e8f0", fontSize: 14, outline: "none", fontFamily: "inherit" }} />
-                ))}
-                <textarea rows={4} placeholder="Your message..." value={form.message}
-                  onChange={e => setForm(p => ({ ...p, message: e.target.value }))}
-                  style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(59,130,246,.18)", borderRadius: 8, padding: "10px 14px", color: "#e2e8f0", fontSize: 14, resize: "vertical", fontFamily: "inherit", outline: "none" }} />
-                <button onClick={() => { if (form.name && form.email && form.message) setSent(true); }}
-                  style={{ padding: "12px", background: "linear-gradient(135deg,#3b82f6,#6366f1)", border: "none", borderRadius: 8, color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 16px rgba(59,130,246,.3)" }}>
-                  Send Message →
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </Section>
+    <div ref={ref} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 18 }}>
+      {ACHIEVEMENTS.map(({ label, highlight, desc, link, icon, color }) => (
+        <AchievementCard key={label} label={label} highlight={highlight} desc={desc} link={link} icon={icon} color={color} t={t} />
+      ))}
+    </div>
   );
 }
 
-/* ── App ── */
-export default function App() {
-  const [active, setActive] = useState("hero");
-  useEffect(() => {
-    const ids = ["hero", "about", "skills", "projects", "experience", "achievements", "certifications", "contact"];
-    const obs = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }); }, { threshold: .28, rootMargin: "-58px 0px -38% 0px" });
-    ids.forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
-    return () => obs.disconnect();
-  }, []);
+function AchievementCard({ label, highlight, desc, link, icon, color, t }) {
+  const [hov, setHov] = useState(false);
   return (
-    <div style={S.page}>
-      <Navbar active={active} />
-      <Hero />
-      <About />
-      <Skills />
-      <Projects />
-      <Experience />
-      <Achievements />
-      <Certifications />
-      <Contact />
-      <footer style={{ textAlign: "center", padding: "28px 24px", borderTop: "1px solid rgba(59,130,246,.08)", color: "#334155", fontSize: 13 }}>
-        © 2025 Ashok Kumar Malineni &nbsp;·&nbsp; Built with React
-      </footer>
+    <div className="stagger-child" style={{
+      padding: "24px 22px", borderRadius: 18,
+      border: `1px solid ${hov ? color + "55" : t.border}`,
+      background: t.surface, transition: "all 0.25s",
+      transform: hov ? "translateY(-5px)" : "none",
+      boxShadow: hov ? `0 14px 36px ${color}22` : "none",
+      position: "relative", overflow: "hidden",
+    }}
+    onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+    >
+      {/* Glow splash */}
+      <div style={{
+        position: "absolute", top: -30, right: -30, width: 100, height: 100,
+        borderRadius: "50%", background: `${color}18`,
+        opacity: hov ? 1 : 0, transition: "opacity 0.3s",
+      }} />
+      <div style={{ fontSize: 36, marginBottom: 14 }}>{icon}</div>
+      <div style={{ marginBottom: 8 }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: t.textMid, display: "block", marginBottom: 4 }}>{label}</span>
+        <span style={{
+          display: "inline-block", fontSize: 18, fontWeight: 800,
+          background: `linear-gradient(135deg, ${color}, ${color}cc)`,
+          WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+        }}>{highlight}</span>
+      </div>
+      <p className="mono" style={{ fontSize: 11, color: t.textSub, lineHeight: 1.7, marginBottom: link ? 14 : 0 }}>{desc}</p>
+      {link && (
+        <a href={link} target="_blank" rel="noopener noreferrer" style={{
+          display: "inline-flex", alignItems: "center", gap: 5,
+          fontSize: 11, fontWeight: 700, padding: "5px 12px", borderRadius: 8,
+          background: `${color}15`, border: `1px solid ${color}35`,
+          color: color, textDecoration: "none", transition: "all 0.2s",
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = `${color}28`; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = `${color}15`; }}
+        >
+          View Proof <LinkIcon size={10} />
+        </a>
+      )}
     </div>
   );
 }
